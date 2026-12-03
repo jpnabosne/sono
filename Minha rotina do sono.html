@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Minha rotina do sono</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f8;--surface:#fff;--ink:#1e2347;--mute:#5d6285;--line:#d5d9ee;--accent:#4f43c9;--moon:#e9a23b;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12142b;--surface:#1b1e3d;--ink:#e6e8f7;--mute:#9a9fc6;--line:#2d3162;--accent:#a49df7;--moon:#f2b35e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12142b;--surface:#1b1e3d;--ink:#e6e8f7;--mute:#9a9fc6;--line:#2d3162;--accent:#a49df7;--moon:#f2b35e;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.55 "Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:680px;margin:0 auto;padding:32px 20px 56px}
+h1{font-size:clamp(2rem,7vw,2.8rem);line-height:1.05;font-weight:800;margin:0 0 8px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 28px}
+form{display:grid;gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px}
+label{display:grid;gap:6px;font-weight:600;font-size:.95rem}
+input,select{font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:480px){.row{grid-template-columns:1fr}}
+h2{font-size:1.2rem;margin:32px 0 12px}
+.days{display:grid;gap:8px}
+.day{display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+.day.sel{border:2px solid var(--accent);padding:9px 11px}
+.day b{font-size:1.05rem}
+.day small{display:block;color:var(--mute);font-size:.75rem;line-height:1.2}
+.day .bed{font-weight:800;font-size:1.25rem;color:var(--accent)}
+.head{display:grid;grid-template-columns:52px 1fr 1fr 1fr;gap:10px;padding:0 14px;color:var(--mute);font-size:.8rem}
+.day input{padding:6px 8px;font-size:.95rem}
+@media(max-width:480px){.day,.head{grid-template-columns:40px 1fr 1fr 1fr;gap:6px}.day .bed{font-size:1.05rem}}
+.hero{background:var(--ink);color:var(--bg);border-radius:20px;padding:22px 24px;margin-top:8px}
+.hero small{display:block;opacity:.8}
+.big{font-size:clamp(3rem,15vw,4.8rem);font-weight:800;line-height:1;letter-spacing:-.04em;color:var(--moon);margin:6px 0}
+.hero p{margin:6px 0 0;opacity:.9}
+ol{list-style:none;margin:0;padding:0;border-left:3px solid var(--line)}
+li{position:relative;padding:0 0 18px 20px}
+li::before{content:"";position:absolute;left:-9px;top:6px;width:15px;height:15px;border-radius:50%;background:var(--bg);border:3px solid var(--accent)}
+li.key::before{background:var(--moon);border-color:var(--moon)}
+li time{font-weight:800;font-size:1.15rem}
+li p{margin:0;color:var(--mute);font-size:.95rem}
+.note{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--moon);border-radius:10px;padding:12px 14px;font-size:.92rem;color:var(--mute);margin-top:16px}
+.empty{color:var(--mute);margin-top:28px}
+</style>
+</head>
+<body>
+<main>
+<h1>Minha rotina do sono</h1>
+<p class="sub">Diga a idade, se toma remédio para dormir e a hora em que acorda. O site calcula, para cada dia da semana, quando deitar e quando começar a se preparar.</p>
+<form id="f" onsubmit="return false">
+  <div class="row">
+    <label>Idade
+      <input id="age" type="number" min="6" max="110" inputmode="numeric" placeholder="Ex.: 28">
+    </label>
+    <label>Toma remédio para dormir?
+      <select id="med"><option value="n">Não</option><option value="s">Sim</option></select>
+    </label>
+  </div>
+  <div class="row">
+    <label>Acordo de segunda a sexta
+      <input id="wake" type="time" value="06:30">
+    </label>
+    <label>Acordo no sábado e domingo
+      <input id="wake2" type="time" value="06:30">
+    </label>
+  </div>
+</form>
+<div id="out"><p class="empty">Preencha a idade para ver sua semana.</p></div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var DN=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],FULL=["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
+var wakes=["06:30","06:30","06:30","06:30","06:30","06:30","06:30"],sel=1;
+function pad(n){return (n<10?"0":"")+n}
+function fmt(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)}
+function mins(t){var p=t.split(":");return +p[0]*60+ +p[1]}
+function range(a){if(a<=12)return{t:"9 a 11 h",c:6};if(a<=17)return{t:"8 a 10 h",c:6};if(a<=64)return{t:"7 a 9 h",c:5};return{t:"7 a 8 h",c:5}}
+function save(){try{localStorage.setItem("sono2",JSON.stringify({a:$("age").value,m:$("med").value,w:wakes}))}catch(e){}}
+function load(){try{var d=JSON.parse(localStorage.getItem("sono2")||"null");if(d){$("age").value=d.a||"";$("med").value=d.m||"n";if(d.w&&d.w.length==7){wakes=d.w;$("wake").value=d.w[1];$("wake2").value=d.w[6]}}}catch(e){}}
+function render(){
+  save();
+  var age=parseInt($("age").value,10),out=$("out");
+  if(!age||age<6){out.innerHTML='<p class="empty">Preencha a idade (a partir de 6 anos) para ver sua semana.</p>';return}
+  var r=range(age),h=r.c*1.5;
+  var html='<h2>Sua semana</h2><p class="sub" style="margin-bottom:12px">Recomendado para a sua idade: '+r.t+' por noite. Ajuste a hora de acordar de cada dia e toque em um dia para ver a rotina da noite.</p>';
+  html+='<div class="head"><span></span><span>Acordo</span><span>Começar a preparar</span><span>Ir para a cama</span></div><div class="days">';
+  var order=[1,2,3,4,5,6,0],bs=[];
+  order.forEach(function(d){
+    var w=mins(wakes[d]),bed=w-r.c*90-15;bs.push(w);
+    html+='<div class="day'+(d==sel?' sel':'')+'" data-d="'+d+'" role="button" tabindex="0"><b>'+DN[d]+'</b><input type="time" value="'+wakes[d]+'" data-w="'+d+'" aria-label="Hora de acordar na '+FULL[d]+'"><span><span class="bed" style="color:var(--ink)">'+fmt(bed-120)+'</span></span><span class="bed">'+fmt(bed)+'</span></div>';
+  });
+  html+='</div>';
+  var spread=Math.max.apply(null,bs)-Math.min.apply(null,bs);
+  if(spread>60)html+='<div class="note">Seus horários de acordar variam mais de 1 hora entre os dias. Isso bagunça o relógio do corpo e piora o sono. Se der, mantenha a diferença menor que 1 hora.</div>';
+  var w=mins(wakes[sel]),bed=w-r.c*90-15,prev=FULL[(sel+6)%7];
+  html+='<h2>Noite de '+prev+' para '+FULL[sel]+'</h2>';
+  html+='<div class="hero"><small>Para acordar às '+wakes[sel]+', vá para a cama às</small><div class="big">'+fmt(bed)+'</div><p>'+(h+"").replace(".",",")+' h de sono ('+r.c+' ciclos de 90 min), contando cerca de 15 min para pegar no sono.</p></div><h2>Passo a passo</h2>';
+  var ev=[
+    [bed-480,"Último café, chá-preto, chimarrão ou energético","A cafeína fica horas no corpo e atrasa o sono."],
+    [bed-180,"Última refeição pesada","Depois disso, só um lanche leve se precisar. Evite álcool e exercício intenso."],
+    [bed-120,"Comece a se preparar","Arrume o quarto (escuro, silencioso, 18 a 22 °C), separe a roupa de amanhã e deixe o celular carregando longe da cama."],
+    [bed-90,"Banho morno e luzes baixas","A queda da temperatura do corpo depois do banho ajuda a dar sono."],
+    [bed-60,"Desligue as telas","Faça algo calmo: ler, alongar, respirar fundo ou anotar o que está na cabeça."],
+    [bed,"Deite e apague a luz","Se não dormir em 20 min, levante, fique em luz fraca e volte quando sentir sono.",1],
+    [w,"Acorde e pegue luz natural","Abra a janela ou saia por 10 min. Isso ajuda a regular o relógio do corpo.",1]
+  ];
+  if($("med").value==="s")ev.splice(5,0,[bed-30,"Remédio para dormir","Tome no horário que o médico ou a bula indicou (muitos pedem cerca de 30 min antes de deitar)."]);
+  html+='<ol>';
+  ev.forEach(function(e){html+='<li'+(e[3]?' class="key"':'')+'><time>'+fmt(e[0])+'</time><p><b style="color:var(--ink)">'+e[1]+'.</b> '+e[2]+'</p></li>'});
+  html+='</ol><div class="note">Cochilos, se precisar, até 20 min e antes das 15 h. Se o sono ruim durar semanas, converse com um médico.</div>';
+  if($("med").value==="s"||age<18)html+='<div class="note">'+($("med").value==="s"?'Não misture remédio para dormir com álcool e não mude a dose por conta própria. ':'')+(age<18?'Para menores de 18 anos, qualquer remédio para dormir só com orientação médica.':'')+'</div>';
+  out.innerHTML=html;
+}
+$("age").addEventListener("input",render);
+$("wake").addEventListener("input",function(){if(this.value){for(var i=1;i<=5;i++)wakes[i]=this.value;render()}});
+$("wake2").addEventListener("input",function(){if(this.value){wakes[0]=this.value;wakes[6]=this.value;render()}});
+$("med").addEventListener("change",render);
+$("out").addEventListener("change",function(e){var d=e.target.getAttribute("data-w");if(d!==null&&e.target.value){wakes[+d]=e.target.value;sel=+d;render()}});
+$("out").addEventListener("click",function(e){if(e.target.tagName==="INPUT")return;var c=e.target.closest(".day");if(c){sel=+c.getAttribute("data-d");render()}});
+$("out").addEventListener("keydown",function(e){if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("day")){e.preventDefault();sel=+e.target.getAttribute("data-d");render()}});
+load();render();
+</script>
+</body>
+</html>
